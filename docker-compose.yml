@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      APP_API_KEY: ${APP_API_KEY:-chat-local-2026}
+      DB_URL: jdbc:postgresql://db:5432/chat
+      DB_USER: chat
+      DB_PASSWORD: ${DB_PASSWORD:-chat-password}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: chat
+      POSTGRES_USER: chat
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-chat-password}
+    volumes:
+      - chat-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chat -d chat"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  chat-data:
