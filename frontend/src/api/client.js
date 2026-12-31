@@ -1,7 +1,13 @@
-const API_KEY = 'chat-local-2026';
+// API base + key are configurable so the same build can point at a deployed
+// backend: set VITE_API_URL (e.g. https://realtime-chat-api.onrender.com)
+// and VITE_API_KEY in the hosting dashboard. Local dev keeps the Vite
+// proxy defaults (empty base, demo key). The key is a public demo key, not
+// a secret — real deployments should use per-user auth instead.
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_KEY = import.meta.env.VITE_API_KEY || 'chat-local-2026';
 
 async function request(path, options = {}) {
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -65,4 +71,4 @@ export const api = {
   adminStats: () => request('/api/v1/admin/stats')
 };
 
-export { API_KEY };
+export { API_KEY, API_BASE };

@@ -93,6 +93,41 @@ java -jar target/realtime-chat-app-1.0.0.jar --spring.profiles.active=prod
 # Requires: APP_API_KEY, DB_URL, DB_USER, DB_PASSWORD
 ```
 
+## Deploy for free (Vercel frontend + Render backend)
+
+Vercel only hosts the static frontend; the Spring Boot backend needs its
+own host. Both steps below are free-tier.
+
+**1. Backend on Render (do this first — the frontend needs its URL).**
+Render dashboard → New → Blueprint → connect this repo. `render.yaml`
+creates the web service (`realtime-chat-api`, Docker, free plan) and a
+free Postgres database, and wires `APP_API_KEY` (auto-generated),
+`CHAT_ALLOWED_ORIGINS` (the Vercel URL), and the database credentials.
+Note the service URL, e.g. `https://realtime-chat-api.onrender.com`.
+Free-tier note: the service sleeps after inactivity, so the first request
+after a while can take ~30–60 seconds to wake it up.
+
+**2. Frontend on Vercel.** Import the repo, set **Root Directory** to
+`frontend` (the `vercel.json` there already sets the Vite build command,
+output directory, and security headers). Then add two environment
+variables:
+- `VITE_API_URL` = the Render service URL from step 1
+- `VITE_API_KEY` = the same value as Render's `APP_API_KEY`
+(If `VITE_API_URL` is empty the app falls back to same-origin `/api`,
+which is what local `npm run dev` uses through the Vite proxy.)
+The app will be live at e.g. `https://realtime-chat-app.vercel.app`.
+
+**Security notes.** The shipped key (`chat-local-2026`) is a public demo
+key — the frontend bundle is readable by anyone, so never treat it as a
+secret; real deployments should use per-user auth. The backend enforces
+the 2000-character message limit on both REST and STOMP, rate-limits
+writes (30/min), sends `X-Content-Type-Options`, `X-Frame-Options` and
+`Referrer-Policy` headers on every response (plus a strict CSP on
+`/api/*`), and only allows WebSocket handshakes from origins listed in
+`CHAT_ALLOWED_ORIGINS`. The Vercel CSP keeps `'unsafe-inline'` in
+`style-src` because message avatars use dynamic inline background
+colours; scripts stay `'self'` only.
+
 ## WebSocket protocol
 
 Connect to `ws://localhost:8080/ws` (SockJS endpoint; native WebSocket
@@ -237,7 +272,7 @@ curl -s "$BASE/admin/stats" -H "X-API-Key: $KEY"
   Spring Data JPA, Hibernate, Bean Validation, springdoc-openapi, Actuator
 - **Database:** H2 (dev), PostgreSQL 16 (prod)
 - **Frontend:** React 18, Vite 5, @stomp/stompjs, sockjs-client
-- **Tests:** JUnit 5, Spring Boot Test, MockMvc, Mockito — 105 tests
+- **Tests:** JUnit 5, Spring Boot Test, MockMvc, Mockito — 114 tests
 - **CI:** GitHub Actions (backend `mvn test` + frontend `npm run build`)
 
 ## Configuration
@@ -245,6 +280,7 @@ curl -s "$BASE/admin/stats" -H "X-API-Key: $KEY"
 | Property | Default | Description |
 | --- | --- | --- |
 | `chat.api-key` (`APP_API_KEY`) | `chat-local-2026` | Shared API key |
+| `chat.allowed-origins` (`CHAT_ALLOWED_ORIGINS`) | `http://localhost:5173,http://localhost:3000,http://localhost:8080` | Origins allowed to open the `/ws` handshake |
 | `chat.presence-timeout-seconds` | `30` | Heartbeat age before offline |
 | `chat.typing-timeout-seconds` | `5` | Typing indicator lifetime |
 | `chat.rate-limit-per-minute` | `30` | REST sends per user per room |

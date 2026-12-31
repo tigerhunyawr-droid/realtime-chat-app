@@ -1,6 +1,7 @@
 package com.taimoor.chat.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import java.util.List;
 
 @ConfigurationProperties(prefix = "chat")
 public class ChatProperties {
@@ -20,6 +21,15 @@ public class ChatProperties {
     /** REST message sends allowed per user per minute (token bucket). */
     private int rateLimitPerMinute = 30;
 
+    /**
+     * Origins allowed to open the /ws WebSocket handshake. Localhost only
+     * by default — in production set CHAT_ALLOWED_ORIGINS (comma-separated)
+     * to the deployed frontend origin, e.g.
+     * https://realtime-chat-app.vercel.app.
+     */
+    private List<String> allowedOrigins = List.of(
+            "http://localhost:5173", "http://localhost:3000", "http://localhost:8080");
+
     public String getApiKey() { return apiKey; }
     public void setApiKey(String apiKey) { this.apiKey = apiKey; }
     public int getPresenceTimeoutSeconds() { return presenceTimeoutSeconds; }
@@ -28,4 +38,6 @@ public class ChatProperties {
     public void setTypingTimeoutSeconds(int typingTimeoutSeconds) { this.typingTimeoutSeconds = typingTimeoutSeconds; }
     public int getRateLimitPerMinute() { return rateLimitPerMinute; }
     public void setRateLimitPerMinute(int rateLimitPerMinute) { this.rateLimitPerMinute = rateLimitPerMinute; }
+    public List<String> getAllowedOrigins() { return allowedOrigins; }
+    public void setAllowedOrigins(List<String> allowedOrigins) { this.allowedOrigins = allowedOrigins; }
 }

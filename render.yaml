@@ -1,0 +1,34 @@
+# Render Blueprint — backend (Spring Boot) + Postgres, both on the free tier.
+# Deploy: Render dashboard → New → Blueprint → connect this repo.
+# Then set the frontend's VITE_API_URL to the web service URL below.
+services:
+  - type: web
+    name: realtime-chat-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_API_KEY
+        generateValue: true
+      - key: CHAT_ALLOWED_ORIGINS
+        value: https://realtime-chat-app.vercel.app
+      - key: DB_URL
+        fromDatabase:
+          name: chat-db
+          property: connectionString
+      - key: DB_USER
+        fromDatabase:
+          name: chat-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: chat-db
+          property: password
+
+databases:
+  - name: chat-db
+    plan: free
+    postgresMajorVersion: 16

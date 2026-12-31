@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
-import { api, API_KEY } from '../api/client';
+import { api, API_KEY, API_BASE } from '../api/client';
 
 const REACTIONS = ['👍', '❤️', '😂', '🎉', '🔥'];
 
@@ -36,7 +36,7 @@ export default function ChatRoom({ room, username, onLeave }) {
       .catch(() => {});
 
     const client = new Client({
-      webSocketFactory: () => new SockJS('/ws'),
+      webSocketFactory: () => new SockJS(`${API_BASE}/ws`),
       connectHeaders: { apiKey: API_KEY, username },
       reconnectDelay: 5000,
       onConnect: () => {
@@ -195,7 +195,16 @@ export default function ChatRoom({ room, username, onLeave }) {
       <div className="messages">
         {shown.length === 0 && <p className="muted">No messages yet. Be the first!</p>}
         {shown.map((message) => (
-          <article key={message.id} className={message.deleted ? 'message deleted' : 'message'}>
+          <article
+            key={message.id}
+            className={
+              message.deleted
+                ? 'message deleted'
+                : message.senderUsername === username
+                  ? 'message own'
+                  : 'message'
+            }
+          >
             <span className="avatar" style={{ background: message.senderColour }}>
               {message.senderDisplayName?.[0]?.toUpperCase()}
             </span>
@@ -250,7 +259,8 @@ export default function ChatRoom({ room, username, onLeave }) {
 
       {typing.length > 0 && (
         <p className="typing">
-          {typing.join(', ')} {typing.length === 1 ? 'is' : 'are'} typing…
+          {typing.join(', ')} {typing.length === 1 ? 'is' : 'are'} typing
+          <span className="typing-dots" aria-hidden="true"><i /><i /><i /></span>
         </p>
       )}
 
